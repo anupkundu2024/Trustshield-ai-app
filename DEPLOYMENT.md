@@ -4,7 +4,17 @@
 
 Create a repository and push the project source. Keep `server/.env`, any MongoDB URI containing credentials, provider keys, and local MongoDB data out of Git. The repository ignores environment files and `.mongo-data`. Check your staged files with `git diff --cached --name-only` before the first push. Rotate any credentials that have been shared publicly or committed.
 
-## Render preview
+## Vercel frontend
+
+1. Provision the Express backend with the Render Blueprint below. Confirm that its HTTPS health endpoint responds and its logs show `account.database_ready`.
+2. Import the repository into Vercel with the repository root as the Root Directory. The included `vercel.ts` installs the workspaces, builds the React client, and configures the API and application routes.
+3. Set `TRUSTSHIELD_BACKEND_ORIGIN` in the Vercel project to the Render service's HTTPS origin without a trailing slash. Leave `VITE_API_ORIGIN` unset so the browser sends requests to the Vercel origin. Keep database and provider credentials in the backend environment.
+4. Set the backend's `CLIENT_URL` to the exact production Vercel origin and redeploy the backend. Use a separate backend and database for a working preview origin.
+5. Verify the Vercel landing, privacy, and screenshot guide pages. Open `/api/health`, register or sign in with a test account, run a scan, reload its report directly, and sign out. Confirm the production session cookie is Secure and HttpOnly and API responses use `Cache-Control: no-store`. To check uploads, run a representative image or PDF scan with the OpenAI integration enabled.
+
+Vercel serves the React build and the static guide pages. The Render-hosted deployment also provides the dynamic sitemap, canonical metadata, and optional AdSense configuration described below.
+
+## Render backend
 
 1. In Render, create a Blueprint from the GitHub repository. It starts with Render's free preview plan, which can sleep between visits. The included `render.yaml` builds both workspaces and starts Express. The same HTTPS site serves the frontend and `/api`, so secure account cookies work on the same origin.
 2. Set `MONGODB_URI` to the Atlas connection string with the `/trustshield_ai` database path, or use a separate Atlas database such as `trustshield_ai_preview` for staging. Add the Render service outbound addresses to the Atlas IP access list. The Blueprint generates `SESSION_SECRET`. [Render Blueprints](https://render.com/docs/blueprint-spec) · [Render outbound IPs](https://render.com/docs/outbound-ip-addresses) · [Atlas IP access list](https://www.mongodb.com/docs/atlas/security/ip-access-list/)

@@ -1,6 +1,6 @@
 # TrustShield AI
 
-Stay One Step Ahead of Scams.
+This project was created entirely through vibe coding.
 
 TrustShield AI reviews suspicious messages, links, recruitment offers, and PDF or image submissions. The authenticated workspace includes private reports, scan history, and profile management.
 
@@ -14,14 +14,14 @@ TrustShield AI reviews suspicious messages, links, recruitment offers, and PDF o
 
 Keep provider keys server-side. With no provider keys configured, the message, link, and job scanners still produce rule-based reports. Each scanner shows which providers are available, and users opt in per submission. Screenshots and PDFs require AI and are limited to 5 MB. English, Bengali, and Hindi submissions can be analyzed by the AI; the workspace and rule-based reports use English.
 
-For GitHub, Render, a custom domain, search metadata and AdSense setup, see [Deployment](DEPLOYMENT.md).
+See [Deployment](DEPLOYMENT.md) for GitHub, Vercel, Render, and production verification.
 
 ## Scanner behavior
 
 - The URL scanner inspects the URL structure and can look up the submitted address with URLhaus after removing URL credentials, the query string, and the fragment. It never visits the submitted site or follows its redirects. It does not evaluate domain age or verify site ownership.
 - The screenshot and photo scanner analyzes PNG and JPEG images up to 5 MB with OpenAI Vision. A report highlights visible link, impersonation, payment, credential or possible-edit indicators in red. A visual assessment cannot establish image authenticity. The scanner does not open visible URLs or decode QR codes.
 - The document scanner checks the file signature and sends the file in the analysis request when the user opts in. Vision processes PNG and JPEG. The OpenAI file input handles PDF text and page images. The app serves no uploaded files.
-- MongoDB stores the report category, time, warning signs, recommendations, risk rating, limits, and owner ID. The original submission and uploaded file are not saved by the application. AI-generated report text can reflect submission details, so redact sensitive information first. The provider request sets `store: false`; provider-side processing follows the provider's data policies.
+- MongoDB stores the report category, time, warning signs, recommendations, risk rating, limits, and owner ID. The app saves derived reports. When optional Cloudinary storage is enabled, it also stores original images and PDFs as authenticated assets and deletes each asset when its report is deleted. AI-generated report text can reflect submission details, so redact sensitive information first. The provider request sets `store: false`; provider-side processing follows the provider's data policies.
 - The backend returns the result synchronously. Provider calls and concurrent scans are bounded. If OpenAI fails, text, URL, and job scans return a labeled rule-based report. Document failures are shown as retryable errors. A reputation match reflects the scan time.
 - History is paginated and supports deleting saved reports. All report operations are scoped to the signed-in owner. The app does not log submission bodies or provider errors containing request data.
 
@@ -112,11 +112,9 @@ Use JSON bodies and include the configured `Origin`, the session cookie, and the
 - Per 15-minute window there are 120 account requests per IP, 15 login attempts per IP, eight registration attempts per IP, and a separate 30-attempt limit per normalized email for unsuccessful logins. These counters are per process and reset on restart. Before scaling horizontally, use an express-rate-limit-compatible shared store such as Redis with separate keys for each policy. Sessions already persist in MongoDB. [express-rate-limit stores](https://express-rate-limit.mintlify.app/reference/stores)
 - Only the opt-in **Remember my email on this device** preference writes to browser storage. The email is removed when the checkbox is cleared. Account requests and security event logs contain no request bodies, email addresses, passwords, hashes, tokens or session identifiers.
 
-## Vercel and Render deployment
+## Production hosting
 
-Serve `client/dist` with a fallback to `index.html` for React routes. Route `/api/*` to the backend ahead of that fallback if using a same-origin reverse proxy. Keep API responses uncached and forward the browser origin and cookies through the proxy. Alternatively use same-site HTTPS custom domains such as `app.example.com` and `api.example.com`, set `CLIENT_URL` to the frontend origin, and set `VITE_API_ORIGIN` to the API origin at build time. The default Vercel and Render hostnames are on different sites, so cookies on direct requests between them may be blocked. [Vercel rewrites](https://vercel.com/docs/rewrites)
-
-For the backend use `npm.cmd run build -w server` and `npm.cmd start -w server`, or their `npm` equivalents on Render. The service binds to `0.0.0.0` in production. Set `TRUST_PROXY` only after confirming the ingress proxy IP or CIDR and that the trusted edge correctly sets or sanitizes `X-Forwarded-For`, `X-Forwarded-Host`, and `X-Forwarded-Proto`. The proxy's ingress addresses and the backend's outbound addresses used for Atlas are separate settings. Verify HTTPS cookie behavior and client IP handling on the deployed stack. [Render web services](https://render.com/docs/web-services) · [Express proxy trust](https://expressjs.com/en/guide/behind-proxies/)
+The repository supports a Vercel frontend and an Express backend on Render. Vercel forwards same-origin API requests to Express so browser sessions use the frontend domain. The Render service can also serve the app directly. See [Deployment](DEPLOYMENT.md) for required settings and validation steps.
 
 ## Automated checks
 
